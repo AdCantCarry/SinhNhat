@@ -1,0 +1,296 @@
+:root {
+    --primary-pink: #ffb6c1;
+    --dark-pink: #ff69b4;
+    --light-pink: #ffe4e1;
+    --text-color: #553c44;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Quicksand', sans-serif;
+    color: var(--text-color);
+    overflow: hidden; /* Prevent scrollbars */
+    width: 100vw;
+    height: 100vh;
+    background-color: #05010a; /* Dark space background fallback */
+}
+
+/* --- 3D Canvas --- */
+#webgl-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1; /* Bottom layer */
+    outline: none;
+}
+
+/* --- UI Layer --- */
+#ui-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 10; /* Top layer */
+    pointer-events: none; /* Let clicks pass through by default */
+}
+
+/* Make screens and interactive elements clickable */
+.screen, .cute-btn, .envelope-wrapper {
+    pointer-events: auto;
+}
+
+.screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    visibility: hidden; /* GSAP will control this */
+}
+
+.screen.active {
+    visibility: visible;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* --- Intro Screen (Envelope) --- */
+.envelope-wrapper {
+    position: relative;
+    cursor: pointer;
+}
+
+.envelope-svg {
+    width: 420px;
+    height: auto;
+    filter: drop-shadow(0 15px 30px rgba(255, 105, 180, 0.4));
+}
+
+.click-instruction {
+    text-align: center;
+    margin-top: 20px;
+    font-weight: 700;
+    font-size: 1.2rem;
+    color: white;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 5px rgba(0,0,0,0.5);
+}
+
+/* --- Letter Screen --- */
+.letter-container {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    width: 90%;
+    max-width: 650px;
+    padding: 50px;
+    border-radius: 20px;
+    box-shadow: 0 15px 35px rgba(255, 105, 180, 0.3), inset 0 0 0 2px rgba(255,255,255,0.5);
+    text-align: center;
+    /* Removed transform/opacity here, GSAP handles it */
+}
+
+.letter-content h1 {
+    font-family: 'Dancing Script', cursive;
+    color: var(--dark-pink);
+    font-size: 3rem;
+    margin-bottom: 20px;
+    text-shadow: 0 2px 4px rgba(255,255,255,0.5);
+}
+
+.letter-content p {
+    font-size: 1.2rem;
+    line-height: 1.6;
+    margin-bottom: 15px;
+    font-weight: 600;
+}
+
+.signature {
+    font-family: 'Dancing Script', cursive;
+    font-size: 2rem !important;
+    color: var(--dark-pink);
+    text-align: right;
+    margin-top: 30px;
+}
+
+.cute-btn {
+    background: linear-gradient(45deg, var(--primary-pink), var(--dark-pink));
+    color: white;
+    border: none;
+    padding: 15px 30px;
+    font-size: 1.2rem;
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 700;
+    border-radius: 30px;
+    cursor: pointer;
+    margin-top: 20px;
+    box-shadow: 0 5px 15px rgba(255, 105, 180, 0.5);
+    transition: all 0.3s ease;
+}
+
+.cute-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(255, 105, 180, 0.8);
+}
+
+.question-section {
+    margin-top: 30px;
+    border-top: 2px dashed rgba(255, 105, 180, 0.3);
+    padding-top: 20px;
+}
+
+.question-text {
+    font-size: 1.5rem !important;
+    color: var(--dark-pink);
+    font-weight: 700 !important;
+    margin-bottom: 20px !important;
+}
+
+.buttons-container {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    position: relative;
+    min-height: 60px;
+}
+
+.btn-no {
+    background: linear-gradient(45deg, #a0a0a0, #c0c0c0);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    position: relative;
+    z-index: 100;
+}
+
+/* --- Space Instruction Overlay --- */
+#space-instruction {
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: auto; /* To allow clicking back button */
+    z-index: 20;
+}
+
+#back-btn {
+    padding: 10px 30px;
+    font-size: 1.1rem;
+    margin-top: 0;
+    background: rgba(255,255,255,0.2);
+    border: 2px solid white;
+    backdrop-filter: blur(5px);
+    border-radius: 30px;
+    cursor: pointer;
+    color: white;
+    pointer-events: auto; /* Fix bug không bấm được */
+}
+
+.nav-arrow {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255,255,255,0.2);
+    border: 2px solid white;
+    color: white;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    font-size: 1.8rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    z-index: 50;
+    pointer-events: auto;
+    backdrop-filter: blur(5px);
+    transition: background 0.3s, transform 0.2s;
+}
+.nav-arrow:hover { 
+    background: rgba(255,255,255,0.5); 
+    transform: translateY(-50%) scale(1.1);
+}
+#prev-btn { left: 30px; }
+#next-img-btn { right: 30px; }
+
+/* --- Romantic Floating Hearts --- */
+.floating-hearts {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.heart {
+    position: absolute;
+    bottom: -10vh;
+    font-size: 1.5rem;
+    animation: floatUp 8s infinite linear, sway 3s infinite ease-in-out alternate;
+    opacity: 0.6;
+}
+
+.heart:nth-child(1) { left: 10%; animation-duration: 9s; font-size: 2rem; }
+.heart:nth-child(2) { left: 30%; animation-duration: 12s; animation-delay: 2s; }
+.heart:nth-child(3) { left: 50%; animation-duration: 8s; animation-delay: 4s; font-size: 1.2rem; }
+.heart:nth-child(4) { left: 70%; animation-duration: 15s; animation-delay: 1s; }
+.heart:nth-child(5) { left: 85%; animation-duration: 10s; animation-delay: 5s; font-size: 2.5rem; }
+.heart:nth-child(6) { left: 20%; animation-duration: 11s; animation-delay: 7s; }
+
+@keyframes floatUp {
+    0% { transform: translateY(0); opacity: 0; }
+    20% { opacity: 0.8; }
+    80% { opacity: 0.6; }
+    100% { transform: translateY(-110vh); opacity: 0; }
+}
+
+@keyframes sway {
+    0% { transform: translateX(-20px); }
+    100% { transform: translateX(20px); }
+}
+
+/* --- Music Button --- */
+#music-btn {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 48px;
+    height: 48px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    z-index: 1000;
+    transition: transform 0.3s ease;
+    pointer-events: auto;
+}
+
+#music-btn:hover {
+    transform: scale(1.1);
+}
+
+.mb-ring {
+    transform-origin: center;
+    animation: spinRing 4s linear infinite;
+}
+
+@keyframes spinRing {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+#music-btn.paused .mb-ring {
+    animation-play-state: paused;
+}
