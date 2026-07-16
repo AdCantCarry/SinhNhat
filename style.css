@@ -17,7 +17,7 @@ body {
     overflow: hidden; /* Prevent scrollbars */
     width: 100vw;
     height: 100vh;
-    background-color: #05010a; /* Dark space background fallback */
+    background-color: #fff0f3; /* Hồng nhạt ngọt ngào */
 }
 
 /* --- 3D Canvas --- */
@@ -58,6 +58,10 @@ body {
     justify-content: center;
     align-items: center;
     visibility: hidden; /* GSAP will control this */
+    background: rgba(255, 240, 243, 0.4); /* Kính mờ màu hồng nhạt */
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    z-index: 100;
 }
 
 .screen.active {
@@ -92,39 +96,84 @@ body {
 
 /* --- Letter Screen --- */
 .letter-container {
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(15px);
-    -webkit-backdrop-filter: blur(15px);
+    background: #fffdf5; /* Warm vintage paper color */
+    background-image: linear-gradient(rgba(255,105,180,0.05) 1px, transparent 1px);
+    background-size: 100% 32px; /* Ruled paper lines */
+    border: 1px solid #f2d8d8;
     width: 90%;
-    max-width: 650px;
-    padding: 50px;
-    border-radius: 20px;
-    box-shadow: 0 15px 35px rgba(255, 105, 180, 0.3), inset 0 0 0 2px rgba(255,255,255,0.5);
+    max-width: 650px; /* Tăng lại một chút cho thoáng */
+    padding: 30px 40px; /* Giảm padding trên dưới để lá thư ngắn lại */
+    border-radius: 20px; 
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), 
+                inset 0 0 40px rgba(255, 105, 180, 0.1); /* Inner pink glow */
     text-align: center;
-    /* Removed transform/opacity here, GSAP handles it */
+    position: relative;
+    /* Lề trên để chừa chỗ cho line */
+    padding-top: 45px;
+}
+
+.letter-container::before {
+    content: '✿ ❀ ✿';
+    position: absolute;
+    top: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #ffb6c1;
+    font-size: 1.2rem;
+    letter-spacing: 15px;
+}
+
+.letter-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    font-family: 'Quicksand', sans-serif;
+    color: #a57d88;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.letter-header .stamp {
+    font-size: 1.8rem;
+    opacity: 0.9;
+    filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.1));
 }
 
 .letter-content h1 {
     font-family: 'Dancing Script', cursive;
-    color: var(--dark-pink);
-    font-size: 3rem;
-    margin-bottom: 20px;
-    text-shadow: 0 2px 4px rgba(255,255,255,0.5);
+    color: #ff3366;
+    font-size: 2.5rem; /* Giảm size chữ tiêu đề */
+    margin-bottom: 25px;
+    text-shadow: 2px 2px 0px rgba(255,105,180,0.15);
 }
 
 .letter-content p {
-    font-size: 1.2rem;
-    line-height: 1.6;
-    margin-bottom: 15px;
+    font-family: 'Quicksand', sans-serif;
+    font-size: 1.1rem; /* Giảm size chữ nội dung */
+    line-height: 1.7;
+    margin-bottom: 12px;
     font-weight: 600;
+    color: #5d4037;
+    text-align: left;
+    text-indent: 30px; /* Thụt lề đầu dòng giống viết thư */
+}
+
+.letter-content p b {
+    color: #ff3366;
+    font-weight: 700;
 }
 
 .signature {
-    font-family: 'Dancing Script', cursive;
-    font-size: 2rem !important;
-    color: var(--dark-pink);
-    text-align: right;
-    margin-top: 30px;
+    font-family: 'Dancing Script', cursive !important;
+    font-size: 2.2rem !important; /* Giảm size chữ ký */
+    color: #ff3366 !important;
+    text-align: right !important;
+    margin-top: 30px !important;
+    text-indent: 0 !important;
+    font-weight: 700;
 }
 
 .cute-btn {
@@ -145,6 +194,32 @@ body {
 .cute-btn:hover {
     transform: translateY(-3px);
     box-shadow: 0 8px 25px rgba(255, 105, 180, 0.8);
+}
+
+.gift-btn-style {
+    background: #ff3366;
+    color: white;
+    border: 2px dashed white;
+    padding: 15px 40px;
+    font-size: 1.5rem;
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 700;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-top: 10px;
+    box-shadow: 0 5px 20px rgba(255, 51, 102, 0.4);
+    animation: pulse-gift 1.5s infinite;
+    transition: transform 0.2s;
+}
+
+.gift-btn-style:hover {
+    transform: scale(1.05);
+}
+
+@keyframes pulse-gift {
+    0% { transform: scale(1); box-shadow: 0 5px 20px rgba(255, 51, 102, 0.4); }
+    50% { transform: scale(1.05); box-shadow: 0 10px 30px rgba(255, 51, 102, 0.7); }
+    100% { transform: scale(1); box-shadow: 0 5px 20px rgba(255, 51, 102, 0.4); }
 }
 
 .question-section {

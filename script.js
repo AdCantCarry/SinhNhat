@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const flapGroup = document.getElementById('flap-group');
     const seal = document.getElementById('seal');
     const letterBox = document.getElementById('letter-box');
+    const giftBtn = document.getElementById('gift-btn');
     
     // New Question Elements
     const yesBtn = document.getElementById('yes-btn');
@@ -44,28 +45,108 @@ document.addEventListener('DOMContentLoaded', () => {
         
         let tl = gsap.timeline();
 
-        // 1. Open flap and fade out seal
-        tl.to(flapGroup, { rotationX: 180, duration: 0.5, ease: "power2.inOut" }, 0)
-          .to(seal, { opacity: 0, duration: 0.2 }, 0)
-        // 2. Envelope drops down and fades out
-          .to(envelopeBtn, { y: 100, opacity: 0, duration: 0.6, ease: "power2.in" }, "+=0.2")
-        // 3. Switch active screens
+        // 1. Open flap and pop seal
+        tl.to(seal, { scale: 1.5, opacity: 0, duration: 0.3, transformOrigin: "center" }, 0)
+          .to(flapGroup, { scaleY: -1, duration: 0.5, ease: "power2.inOut" }, 0)
+        // 2. Letter slides up out of the envelope
+          .to('#letter-paper', { y: -80, duration: 0.6, ease: "power2.out" }, "+=0.1")
+        // 3. Envelope fades out
+          .to(introScreen, { opacity: 0, duration: 0.5 }, "+=0.2")
+        // 4. Switch active screens
           .call(() => {
               introScreen.classList.remove('active');
               introScreen.classList.add('hidden');
               letterScreen.classList.remove('hidden');
               letterScreen.classList.add('active');
           })
-        // 4. Letter pops up with a bounce
+        // 5. Letter container pops up
           .fromTo(letterBox, 
-              { scale: 0, opacity: 0 }, 
-              { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(1.5)",
+              { scale: 0, rotation: -10, opacity: 0 }, 
+              { scale: 1, rotation: 0, opacity: 1, duration: 0.8, ease: "back.out(1.2)",
                 onComplete: () => {
                     letterOpenTime = Date.now();
+                    startTypewriterEffect();
                 }
               }
           );
     });
+
+    // --- TYPEWRITER EFFECT SETUP ---
+    const letterParas = document.querySelectorAll('.letter-content h1, .letter-content p:not(.letter-signature)');
+    const originalTexts = Array.from(letterParas).map(p => p.innerHTML);
+    letterParas.forEach(p => {
+        p.style.minHeight = p.offsetHeight + "px"; // Giữ nguyên chiều cao để không bị giật layout
+        p.innerHTML = '';
+    });
+    
+    // Ẩn các phần tử xuất hiện sau cùng
+    const signature = document.querySelector('.letter-signature');
+    gsap.set([signature, giftBtn], { opacity: 0 });
+
+    let typeAudioCtx;
+    function playTypingSound() {
+        if (!typeAudioCtx) typeAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (typeAudioCtx.state === 'suspended') typeAudioCtx.resume();
+        
+        const osc = typeAudioCtx.createOscillator();
+        const gainNode = typeAudioCtx.createGain();
+        
+        // Giả lập tiếng Blue Switch: Crisp, high-pitched click
+        osc.type = 'triangle';
+        
+        // Randomize pitch slightly to sound like different keys
+        const startFreq = 1000 + Math.random() * 500; 
+        
+        // Drop frequency incredibly fast for a sharp click
+        osc.frequency.setValueAtTime(startFreq, typeAudioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(100, typeAudioCtx.currentTime + 0.015);
+        
+        // Very fast decay for the crispness
+        gainNode.gain.setValueAtTime(0.05, typeAudioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, typeAudioCtx.currentTime + 0.015);
+        
+        osc.connect(gainNode);
+        gainNode.connect(typeAudioCtx.destination);
+        osc.start();
+        osc.stop(typeAudioCtx.currentTime + 0.015);
+    }
+
+    function typeWriter(element, html, index = 0, speed = 25, callback) {
+        if (index === 0) element.innerHTML = '';
+        if (index < html.length) {
+            if (html.charAt(index) === '<') {
+                const endTag = html.indexOf('>', index);
+                if (endTag !== -1) {
+                    element.innerHTML += html.substring(index, endTag + 1);
+                    index = endTag + 1;
+                }
+            } else {
+                const char = html.charAt(index);
+                element.innerHTML += char;
+                if (char.trim() !== '') playTypingSound();
+                index++;
+            }
+            setTimeout(() => typeWriter(element, html, index, speed, callback), speed);
+        } else if (callback) {
+            callback();
+        }
+    }
+
+    function startTypewriterEffect() {
+        let currentPara = 0;
+        function typeNextPara() {
+            if (currentPara < letterParas.length) {
+                typeWriter(letterParas[currentPara], originalTexts[currentPara], 0, 30, () => {
+                    currentPara++;
+                    typeNextPara();
+                });
+            } else {
+                // Khi gõ xong, hiện chữ ký và hộp quà
+                gsap.to([signature, giftBtn], { opacity: 1, duration: 1, stagger: 0.5 });
+            }
+        }
+        typeNextPara();
+    }
 
     // --- YES/NO BUTTON LOGIC ---
     let dodgeTimerStarted = false;
@@ -94,21 +175,43 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 20000); // 20 giây
         }
 
-        // Mở rộng không gian di chuyển ra toàn bộ lá thư (tránh nút Có)
+        // Di chuyển nút Hông lung tung xung quanh khu vực câu hỏi
         let randomX, randomY;
         do {
-            randomX = (Math.random() - 0.5) * 500; // -250 to 250
-            randomY = (Math.random() * -350) + 50; // -300 to 50 (cho bay lên hẳn nội dung thư)
-        } while (Math.abs(randomX) < 100 && Math.abs(randomY) < 60); // Tránh khu vực nút Có
+            randomX = (Math.random() - 0.5) * 300; // -150 to 150
+            randomY = (Math.random() - 0.5) * 200; // -100 to 100
+        } while (Math.abs(randomX) < 80 && Math.abs(randomY) < 50); // Tránh xa chuột 1 chút
 
         gsap.to(noBtn, {
             x: randomX,
             y: randomY,
-            duration: 0.1,
+            duration: 0.15,
             ease: "power2.out",
-            overwrite: "auto" // Xóa animation cũ ngay lập tức để không bị khựng
+            overwrite: "auto"
         });
     };
+
+    const letterContent = document.querySelector('.letter-content');
+    const questionSection = document.getElementById('question-section');
+
+    // Gift Button Click -> Show Question
+    giftBtn.addEventListener('click', () => {
+        gsap.to([giftBtn, letterContent], {
+            opacity: 0,
+            y: -20,
+            duration: 0.5,
+            onComplete: () => {
+                giftBtn.style.display = 'none';
+                letterContent.style.display = 'none';
+                
+                questionSection.style.display = 'block';
+                gsap.fromTo(questionSection, 
+                    { opacity: 0, scale: 0.8 }, 
+                    { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.5)" }
+                );
+            }
+        });
+    });
 
     noBtn.addEventListener('mouseenter', dodgeAction);
     noBtn.addEventListener('click', dodgeAction);
@@ -138,6 +241,27 @@ document.addEventListener('DOMContentLoaded', () => {
         if (bgm) {
             bgm.volume = 0.5;
             bgm.play().catch(e => console.log("Audio autoplay blocked:", e));
+
+            // KHỞI TẠO WEB AUDIO API (Audio Visualizer)
+            if (!isAudioInitialized) {
+                try {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    analyser = audioCtx.createAnalyser();
+                    const source = audioCtx.createMediaElementSource(bgm);
+                    source.connect(analyser);
+                    analyser.connect(audioCtx.destination);
+                    
+                    analyser.fftSize = 256;
+                    const bufferLength = analyser.frequencyBinCount;
+                    dataArray = new Uint8Array(bufferLength);
+                    
+                    isAudioInitialized = true;
+                } catch (e) {
+                    console.error("Audio Context initialization failed:", e);
+                }
+            } else if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
         }
     });
 
@@ -197,7 +321,50 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Hiệu ứng mưa trái tim rơi vĩnh viễn như hoa anh đào
+    let fallingHeartsInterval;
+    function createFallingHearts() {
+        if (fallingHeartsInterval) return; // Tránh tạo nhiều interval
+        
+        fallingHeartsInterval = setInterval(() => {
+            const heart = document.createElement('div');
+            // Randomize heart styles
+            const hearts = ['❤️', '💖', '💕', '🌸', '✨'];
+            heart.innerText = hearts[Math.floor(Math.random() * hearts.length)];
+            heart.style.position = 'fixed';
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.top = '-10vh';
+            heart.style.fontSize = (Math.random() * 15 + 15) + 'px';
+            heart.style.pointerEvents = 'none';
+            heart.style.zIndex = '9999';
+            document.body.appendChild(heart);
+
+            const duration = 5 + Math.random() * 5; // Rơi chậm hơn một chút
+            
+            // Chuyển động rơi xuống (trọng lực)
+            gsap.to(heart, {
+                y: window.innerHeight + 100,
+                duration: duration,
+                ease: "none",
+                onComplete: () => heart.remove()
+            });
+
+            // Chuyển động lảo đảo qua lại (như lá rơi/hoa rơi)
+            gsap.to(heart, {
+                x: `+=${(Math.random() > 0.5 ? 1 : -1) * (50 + Math.random() * 100)}`,
+                rotation: Math.random() * 360,
+                duration: duration / (2 + Math.random() * 2), // Lảo đảo nhanh hơn tốc độ rơi
+                repeat: -1,
+                yoyo: true, // Lắc qua lắc lại
+                ease: "sine.inOut"
+            });
+        }, 300); // Mỗi 300ms rơi 1 trái tim
+    }
+
     function transitionToSpace() {
+        // Kích hoạt mưa trái tim ngay khi đổi cảnh
+        createFallingHearts();
+
         gsap.to(letterScreen, {
             opacity: 0,
             y: -50,
@@ -223,7 +390,8 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Scene, Camera, Renderer
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x05010a, 0.002); // Dark space fog
+    scene.background = new THREE.Color(0xfff0f3); // Nền hồng nhạt
+    scene.fog = new THREE.FogExp2(0xfff0f3, 0.002); // Sương mù hồng nhạt để tạo chiều sâu
 
     const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
     camera.position.set(0, 0, 0.1); // Nằm ngay tại trung tâm vũ trụ
@@ -253,11 +421,11 @@ document.addEventListener('DOMContentLoaded', () => {
         posArray[i+1] = (Math.random() - 0.5) * 200;   // y
         posArray[i+2] = (Math.random() - 0.5) * 200;   // z
 
-        // Pinkish and white colors
+        // Hạt sao màu hồng đậm / đỏ mận để nổi bật trên nền hồng nhạt
         const mix = Math.random();
-        colorsArray[i] = 1.0; // r (high red for pink)
-        colorsArray[i+1] = 0.6 + mix * 0.4; // g 
-        colorsArray[i+2] = 0.7 + mix * 0.3; // b
+        colorsArray[i] = 0.9 + mix * 0.1; // r (high red)
+        colorsArray[i+1] = 0.1 + mix * 0.3; // g (low green)
+        colorsArray[i+2] = 0.4 + mix * 0.3; // b (magenta tint)
     }
 
     particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
@@ -268,15 +436,52 @@ document.addEventListener('DOMContentLoaded', () => {
         vertexColors: true,
         transparent: true,
         opacity: 0.8,
-        blending: THREE.AdditiveBlending
+        blending: THREE.NormalBlending // Dùng NormalBlending để màu hiển thị thật trên nền sáng
     });
 
     const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
     scene.add(particlesMesh);
 
+    // --- 3.5. FIREFLIES (Đom đóm thần tiên) ---
+    const fireflyCount = 150;
+    const fireflyGeometry = new THREE.BufferGeometry();
+    const fireflyPos = new Float32Array(fireflyCount * 3);
+    const fireflyColors = new Float32Array(fireflyCount * 3);
+
+    for(let i=0; i < fireflyCount * 3; i+=3) {
+        fireflyPos[i] = (Math.random() - 0.5) * 60; // Gần trung tâm hơn sao
+        fireflyPos[i+1] = (Math.random() - 0.5) * 60;
+        fireflyPos[i+2] = (Math.random() - 0.5) * 60;
+
+        // Màu vàng chanh / lục nhạt đặc trưng của đom đóm
+        fireflyColors[i] = 0.9 + Math.random() * 0.1; // r
+        fireflyColors[i+1] = 0.8 + Math.random() * 0.2; // g
+        fireflyColors[i+2] = 0.2 + Math.random() * 0.3; // b
+    }
+
+    fireflyGeometry.setAttribute('position', new THREE.BufferAttribute(fireflyPos, 3));
+    fireflyGeometry.setAttribute('color', new THREE.BufferAttribute(fireflyColors, 3));
+
+    const fireflyMaterial = new THREE.PointsMaterial({
+        size: 0.6, // To hơn sao một chút
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.NormalBlending // Glow effect
+    });
+
+    const firefliesMesh = new THREE.Points(fireflyGeometry, fireflyMaterial);
+    scene.add(firefliesMesh);
+
     // --- 4. GALAXY PHOTO UNIVERSE ---
-    const uniquePhotosCount = 15;
-    const imageMeshes = []; // Chỉ lưu 15 ảnh chính để click và điều hướng
+    const uniquePhotosCount = 9;
+    const imageMeshes = []; // Chỉ lưu 9 ảnh chính để click và điều hướng
+    const borderMeshes = []; // Lưu các viền ảnh để làm hiệu ứng nhịp đập
+    
+    // Web Audio API variables
+    let audioCtx, analyser, dataArray;
+    let isAudioInitialized = false;
+
     const textureLoader = new THREE.TextureLoader();
     const textures = [];
     
@@ -287,7 +492,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Preload textures
     let loadedCount = 0;
     for (let i = 1; i <= uniquePhotosCount; i++) {
-        const imgUrl = `https://picsum.photos/400/600?random=${i}`;
+        const imgUrl = `images/${i}.jpg?v=${Date.now()}`;
         textureLoader.load(imgUrl, (texture) => {
             textures.push(texture);
             loadedCount++;
@@ -298,9 +503,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function buildGalaxy() {
-        // --- BƯỚC 1: 15 TẤM ẢNH CHÍNH (Đẹp, ngay ngắn, ở gần) ---
+        // --- BƯỚC 1: 9 TẤM ẢNH CHÍNH (Đẹp, ngay ngắn, ở gần) ---
         for (let i = 0; i < uniquePhotosCount; i++) {
-            const texture = textures[i]; // Lấy đúng 15 ảnh gốc
+            const texture = textures[i]; // Lấy đúng 9 ảnh gốc
             
             // Kích thước to rõ ràng
             const geometry = new THREE.PlaneGeometry(4 * 1.5, 6 * 1.5);
@@ -325,8 +530,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Mặt hướng về trung tâm (camera)
             mesh.lookAt(0, 0, 0);
 
-            // QUAN TRỌNG: Ảnh chính phải đứng ngay ngắn, không được nghiêng!
-            mesh.rotation.z = 0;
+            // Xóa dòng mesh.rotation.z = 0 vì nó gây lỗi Euler angle lật ngược ảnh!
 
             // Lưu trạng thái gốc
             mesh.userData = {
@@ -334,12 +538,32 @@ document.addEventListener('DOMContentLoaded', () => {
                 originalRot: mesh.rotation.clone()
             };
 
+            // THÊM VIỀN TRẮNG (BORDER) CHO ẢNH NỔI BẬT HƠN
+            const borderGeometry = new THREE.PlaneGeometry(4 * 1.5 + 0.3, 6 * 1.5 + 0.3); // Kích thước to hơn ảnh 1 chút
+            const borderMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0xffffff, // Màu trắng tinh khôi
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0 // Sẽ fade in cùng ảnh
+            });
+            const borderMesh = new THREE.Mesh(borderGeometry, borderMaterial);
+            borderMesh.position.z = -0.05; // Lùi về sau ảnh một chút xíu xíu
+            borderMesh.raycast = () => {}; // Vô hiệu hóa click chuột (raycast) vào viền để không bị lỗi click
+            mesh.add(borderMesh); // Gắn viền làm con của ảnh chính
+            borderMeshes.push(borderMesh); // Lưu để làm hiệu ứng nhạc
+
             imageGroup.add(mesh);
             imageMeshes.push(mesh); // Chỉ ảnh chính mới vào mảng này
 
-            // Hiệu ứng hiện ra
+            // Hiệu ứng hiện ra cho ảnh
             gsap.to(material, { 
                 opacity: 1, 
+                duration: 2, 
+                delay: i * 0.1 
+            });
+            // Hiệu ứng hiện ra cho viền
+            gsap.to(borderMaterial, { 
+                opacity: 0.8, // Viền sáng 80%
                 duration: 2, 
                 delay: i * 0.1 
             });
@@ -621,7 +845,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const starCtx = starCanvas.getContext('2d');
     const starGradient = starCtx.createLinearGradient(0, 0, 0, 256);
     starGradient.addColorStop(0, 'rgba(255, 255, 255, 0)');      // Đuôi mờ
-    starGradient.addColorStop(0.5, 'rgba(255, 182, 193, 0.8)');  // Thân màu hồng
+    starGradient.addColorStop(0.5, 'rgba(255, 51, 102, 0.8)');   // Thân màu hồng đậm để nổi bật
     starGradient.addColorStop(1, 'rgba(255, 255, 255, 1)');      // Đầu sáng chói
     starCtx.fillStyle = starGradient;
     starCtx.fillRect(0, 0, 16, 256);
@@ -641,7 +865,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const material = new THREE.MeshBasicMaterial({ 
                     map: shootingStarTexture, 
                     transparent: true, 
-                    blending: THREE.AdditiveBlending,
+                    blending: THREE.NormalBlending, // Chuyển sang NormalBlending để hiển thị rõ trên nền sáng
                     side: THREE.DoubleSide,
                     depthWrite: false,
                     opacity: 0.6 + Math.random() * 0.4
@@ -704,6 +928,61 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!zoomedImage) {
             imageGroup.rotation.y = elapsedTime * 0.015;
             imageGroup.rotation.x = Math.sin(elapsedTime * 0.01) * 0.05;
+        }
+
+        // Đom đóm bay chập chờn
+        if (typeof firefliesMesh !== 'undefined') {
+            const time = elapsedTime * 0.5;
+            const positions = firefliesMesh.geometry.attributes.position.array;
+            for(let i=0; i<fireflyCount; i++) {
+                // Di chuyển ngẫu nhiên lượn lờ
+                positions[i*3 + 1] += Math.sin(time + i) * 0.02; // y
+                positions[i*3] += Math.cos(time + i) * 0.01;     // x
+            }
+            firefliesMesh.geometry.attributes.position.needsUpdate = true;
+        }
+
+        // --- AUDIO VISUALIZER (Nhịp đập theo nhạc) ---
+        if (isAudioInitialized && analyser && dataArray) {
+            analyser.getByteFrequencyData(dataArray);
+            
+            // Lấy trung bình dải âm trầm (Bass) - 20 bins đầu tiên
+            let bassSum = 0;
+            for (let i = 0; i < 20; i++) {
+                bassSum += dataArray[i];
+            }
+            const bassAvg = bassSum / 20; // Khoảng từ 0 đến 255
+            
+            // Tính toán độ phình ra của viền (từ 1.0 đến 1.15)
+            const scaleAmount = 1.0 + (bassAvg / 255) * 0.15;
+            
+            // Cho cả viền và ảnh cùng "nhún nhảy"
+            imageMeshes.forEach(mesh => {
+                if (mesh !== zoomedImage) {
+                    mesh.scale.x += (scaleAmount - mesh.scale.x) * 0.2;
+                    mesh.scale.y += (scaleAmount - mesh.scale.y) * 0.2;
+                }
+            });
+
+            borderMeshes.forEach(border => {
+                if (border.userData.parentMesh !== zoomedImage) {
+                    // Dùng công thức lerp đơn giản để viền phình ra và co lại mượt mà
+                    border.scale.x += (scaleAmount - border.scale.x) * 0.2;
+                    border.scale.y += (scaleAmount - border.scale.y) * 0.2;
+                    
+                    // Độ sáng của viền cũng nhấp nháy theo nhạc
+                    if (border.material) {
+                        const intensity = (bassAvg / 255);
+                        border.material.color.setHSL(0.9, 0.8 * intensity, 0.8 + intensity * 0.2);
+                    }
+                }
+            });
+
+            // Các vì sao cũng nhún nhảy đập thình thịch nhẹ nhẹ
+            const particleScale = 1.0 + (bassAvg / 255) * 0.1;
+            particlesMesh.scale.x += (particleScale - particlesMesh.scale.x) * 0.1;
+            particlesMesh.scale.y += (particleScale - particlesMesh.scale.y) * 0.1;
+            particlesMesh.scale.z += (particleScale - particlesMesh.scale.z) * 0.1;
         }
 
         // Particle slow rotation
