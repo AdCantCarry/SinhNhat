@@ -50,8 +50,8 @@ document.addEventListener('DOMContentLoaded', () => {
           .to(flapGroup, { scaleY: -1, duration: 0.5, ease: "power2.inOut" }, 0)
         // 2. Letter slides up out of the envelope
           .to('#letter-paper', { y: -80, duration: 0.6, ease: "power2.out" }, "+=0.1")
-        // 3. Envelope fades out
-          .to(introScreen, { opacity: 0, duration: 0.5 }, "+=0.2")
+        // 3. Envelope fades out (fade elements instead of introScreen to keep blur background)
+          .to([envelopeBtn, '.click-instruction', '.floating-hearts'], { opacity: 0, duration: 0.5 }, "+=0.2")
         // 4. Switch active screens
           .call(() => {
               introScreen.classList.remove('active');
@@ -72,12 +72,22 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // --- TYPEWRITER EFFECT SETUP ---
+    // Temporarily show letterScreen to calculate correct heights
+    letterScreen.classList.remove('hidden');
+    letterScreen.style.visibility = 'hidden';
+    letterScreen.style.display = 'flex';
+
     const letterParas = document.querySelectorAll('.letter-content h1, .letter-content p:not(.letter-signature)');
     const originalTexts = Array.from(letterParas).map(p => p.innerHTML);
     letterParas.forEach(p => {
         p.style.minHeight = p.offsetHeight + "px"; // Giữ nguyên chiều cao để không bị giật layout
         p.innerHTML = '';
     });
+
+    // Restore hidden state
+    letterScreen.style.display = '';
+    letterScreen.style.visibility = '';
+    letterScreen.classList.add('hidden');
     
     // Ẩn các phần tử xuất hiện sau cùng
     const signature = document.querySelector('.letter-signature');
