@@ -169,10 +169,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     onComplete: () => {
                         noBtn.style.display = 'none';
                         // Có thể đổi text để trêu xíu
-                        questionText.innerText = "Trốn mất tiêu rồi! Bấm Có đi nào 😜";
+                        questionText.innerText = "Trốn mất tiêu rồi! Giờ saooo 😜";
                     }
                 });
-            }, 20000); // 20 giây
+            }, 15000); // 15 giây
         }
 
         // Di chuyển nút Hông lung tung xung quanh khu vực câu hỏi
@@ -225,11 +225,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (timePassed > 10000) {
             // Sau 10s (chắc là bị nút Không hành hạ)
-            questionText.innerText = "Quậy đủ chưa? Cuối cùng cũng phải làm người yêu anh thôi 😜💖";
+            questionText.innerText = "Bạn nhỏ giờ mới chịu haaa 😜";
             gsap.from(questionText, {scale: 0.8, opacity: 0, duration: 0.5, ease: "back.out(2)"});
         } else {
             // Bấm ngay lập tức (dưới 10s)
-            questionText.innerText = "Yêu vợ nhấtttt! 🎉💖";
+            questionText.innerText = "Ngại quá iii 💖";
             gsap.fromTo(questionText, {scale: 0.5, rotation: -10}, {scale: 1.2, rotation: 0, color: '#ff1493', duration: 0.8, ease: "elastic.out(1, 0.3)"});
         }
         
